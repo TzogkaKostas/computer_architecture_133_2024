@@ -1,8 +1,3 @@
-		.data
-testData:	.word		2, 3, 26, 39, 2689
-absentMessage:	.ascii		" was not found."
-target:		.word		39
-presentMessage:	.ascii		" was found."
 		.text
 		.globl		main
 main:
@@ -25,20 +20,27 @@ BinarySearch:
 startLoop:		
 		addi	$t3, $t1, 1		# Add 1 to start
 				
-		bgt	$t3, $t2, endLoop	# if (start + 1 > end)
-		beq	$t3, $t2, endLoop	# if (start + 1 == end)
+		slt 	$t4, $t3, $t2
+		beq		$t4, $zero, endLoop
+		# bgt	$t3, $t2, endLoop	# if (start + 1 > end)
+		# beq	$t3, $t2, endLoop	# if (start + 1 == end)
 		
 		sub	$t4, $t2, $t1		# (end - start)
-		div	$t4, $t4, 2		# (end - start) / 2
+		srl $t4, $t4, 1
+		# div	$t4, $t4, 2		# (end - start) / 2
 		add	$t5, $t1, $t4		# mid = start + ((end - start) / 2)
 		
-		mul	$t7, $t5, 4		# Multiply mid by word length to use as offset
+		sll $t7, $t5, 2
+		# mul	$t7, $t5, 4		# Multiply mid by word length to use as offset
 						
 		add 	$t6, $a0, $t7		# testdata[mid] 
 		lw	$t6, 0($t6)		# Load value from testdata[mid]
 		
-		bgt	$a1, $t6, afterElse	# if (target > data[mid]) jump to afterElse
-		beq	$a1, $t6, afterElse	# if (target == data[mid]) jump to afterElse
+		slt 	$t4, $a1, $t6
+		beq	$t4, $zero, afterElse
+
+		# bgt	$a1, $t6, afterElse	# if (target > data[mid]) jump to afterElse
+		# beq	$a1, $t6, afterElse	# if (target == data[mid]) jump to afterElse
 		
 		add	$t2, $zero, $t5		# end = mid
 		j 	startLoop
@@ -47,8 +49,9 @@ afterElse:
 		add	$t1, $zero, $t5		# start = mid
 		j	startLoop
 		
-endLoop:	
-		mul	$t7, $t1, 4		# Multiply start by word length to use as offset
+endLoop:
+		sll $t7, $t1, 2
+		#mul	$t7, $t1, 4		# Multiply start by word length to use as offset
 		
 		add 	$t6, $a0, $t7		# testdata[start]
 		lw	$t6, 0($t6)		# Load value at testdata[start]
@@ -57,8 +60,9 @@ endLoop:
 		addi	$s1, $zero, 1 		# Store 1 in register $s1, indicating presence of target value
 		j	finish
 		
-notStart:	
-		mul	$t7, $t2, 4		# Multiply start by word length to use as offset
+notStart:
+		sll $t7, $t2, 2
+		# mul	$t7, $t2, 4		# Multiply start by word length to use as offset
 				
 		add 	$t6, $a0, $t7		# testdata[end]
 		lw	$t6, 0($t6)		# Load value at testdata[end]
@@ -74,10 +78,10 @@ finish:
 
 OutputMessage:	
 		li	$v0, 1
-		add	$a0, $a1, 0		# Print target number to preface output message
+		add	$a0, $a1, $zero		# Print target number to preface output message
 		syscall
 				
-		bne	$a2, 0, present		# Check register $a2 for presence of 0 (which would indicate the target number's absence)
+		bne	$a2, $zero, present		# Check register $a2 for presence of 0 (which would indicate the target number's absence)
 		
 absent:		
 		li	$v0, 4
@@ -93,3 +97,10 @@ present:
 			
 OutputMessageEnd:
 		jr	$ra
+
+
+				.data
+testData:		.word		2, 3, 26, 39, 2689
+absentMessage:	.ascii		" was not found."
+target:			.word		39
+presentMessage:	.ascii		" was found."
