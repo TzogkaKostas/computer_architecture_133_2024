@@ -1,10 +1,6 @@
 #Aaron
-.data
 
-numbers: .word 8, 100, 0, 3, 7, 9, 2, 7, -3, 0		#create array which holds numbers
-message: .asciiz "Sorted Array: "			#message to be printed
-
-.text
+	.text
 main:
 	la $s7, numbers					#load address of numbers into $s7
 
@@ -16,7 +12,7 @@ main:
 	li $t3, 0					#initialize counter for printing
 	li $t4, 10
 
-	li $v0, 4,					#print out message
+	li $v0, 4					#print out message
 	la $a0, message
 	syscall
 
@@ -50,7 +46,8 @@ print:
 	lw $t5, 0($s7)					#load from numbers
 	
 	li $v0, 1					#print the number
-	move $a0, $t5
+	add $a0, $t5, $zero
+	# move $a0, $t5
 	syscall
 
 	li $a0, 32					#print space
@@ -65,3 +62,9 @@ print:
 final:	
 	li $v0, 10					#end program
 	syscall
+
+
+		.data
+
+numbers: .word 8, 100, 0, 3, 7, 9, 2, 7, -3, 0		#create array which holds numbers
+message: .ascii "Sorted Array: "			#message to be printed
