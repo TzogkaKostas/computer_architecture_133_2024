@@ -3,10 +3,7 @@
 # Purpose Quicksort in MIPS         #
 #------------------------------------#
 
-.data # Defines variable section of an assembly routine.
-array: .word 12,15,10,5,7,3,2,1 # Define a variable named array as a word (integer) array.
-# After your program has run, the integers in this array
-# should be sorted.
+
 .text # Defines the start of the code section for the program .
 .globl main
 
@@ -54,15 +51,15 @@ partition: 			#partition method
 	sw $a2, 8($sp)		#store a2
 	sw $ra, 12($sp)		#store return address
 	
-	move $s1, $a1		#s1 = low
-	move $s2, $a2		#s2 = high
+	add $s1, $a1, $zero	#s1 = low
+	add $s2, $a2, $zero	#s2 = high
 
 	sll $t1, $s2, 2		# t1 = 4*high
 	add $t1, $a0, $t1	# t1 = arr + 4*high
 	lw $t2, 0($t1)		# t2 = arr[high] //pivot
 
 	addi $t3, $s1, -1 	#t3, i=low -1
-	move $t4, $s1		#t4, j=low
+	add $t4, $s1, $zero	#t4, j=low
 	addi $t5, $s2, -1	#t5 = high - 1
 
 	forloop: 
@@ -77,8 +74,8 @@ partition: 			#partition method
 		bne $t8, $zero, endfif	#if t8=1 then branch to endfif
 		addi $t3, $t3, 1	#i=i+1
 
-		move $a1, $t3		#a1 = i
-		move $a2, $t4		#a2 = j
+		add $a1, $t3, $zero	#a1 = i
+		add $a2, $t4, $zero	#a2 = j
 		jal swap		#swap(arr, i, j)
 		
 		addi $t4, $t4, 1	#j++
@@ -90,7 +87,7 @@ partition: 			#partition method
 
 	endfor:
 		addi $a1, $t3, 1		#a1 = i+1
-		move $a2, $s2			#a2 = high
+		add $a2, $s2, $zero		#a2 = high
 		add $v0, $zero, $a1		#v0 = i+1 return (i + 1);
 		jal swap			#swap(arr, i + 1, high);
 
@@ -107,13 +104,13 @@ quicksort:				#quicksort method
 	sw $a2, 8($sp)			# high
 	sw $ra, 12($sp)			# return address
 
-	move $t0, $a2			#saving high in t0
+	add $t0, $a2, $zero		#saving high in t0
 
 	slt $t1, $a1, $t0		# t1=1 if low < high, else 0
 	beq $t1, $zero, endif		# if low >= high, endif
 
 	jal partition			# call partition 
-	move $s0, $v0			# pivot, s0= v0
+	add $s0, $v0, $zero		# pivot, s0= v0
 
 	lw $a1, 4($sp)			#a1 = low
 	addi $a2, $s0, -1		#a2 = pi -1
@@ -131,3 +128,9 @@ quicksort:				#quicksort method
  	lw $ra, 12($sp)			#restore return address
  	addi $sp, $sp, 16		#restore the stack
  	jr $ra				#return to caller
+
+
+		.data # Defines variable section of an assembly routine.
+array:	.word 12,15,10,5,7,1,2,3 # Define a variable named array as a word (integer) array.
+# After your program has run, the integers in this array
+# should be sorted.
