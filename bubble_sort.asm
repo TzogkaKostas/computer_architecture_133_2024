@@ -67,4 +67,4 @@ final:
 		.data
 
 numbers: .word 8, 100, 0, 3, 7, 9, 2, 7, -3, 0		#create array which holds numbers
-message: .ascii "Sorted Array: "			#message to be printed
+message: .ascii "Sorted: "							#message to be printed
