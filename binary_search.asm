@@ -1,10 +1,11 @@
 		.text
 		.globl		main
 main:
-		la	$a0, testData		# Load address of array containing test data
+		la	$a0, testData	# Load address of array containing test data
 		la	$s0, target		# Load address of target value
 		lw	$a1, 0($s0)		# Load target value
 		
+		li $s1, -1
 		jal	BinarySearch		# Execute BinarySearch subroutine
 		
 		addi	$a2, $s1, 0
@@ -15,7 +16,7 @@ main:
 		
 BinarySearch:
 		addi	$t1, $zero, 0		# Store 0 in register for start value
-		addi	$t2, $zero, 4		# Store 4 in register for end value (length - 1)
+		addi	$t2, $zero, 7		# Store 4 in register for end value (length - 1)
 		
 startLoop:		
 		addi	$t3, $t1, 1		# Add 1 to start
@@ -57,7 +58,7 @@ endLoop:
 		lw	$t6, 0($t6)		# Load value at testdata[start]
 		
 		bne	$a1, $t6, notStart	# If (target != testdata[start])
-		addi	$s1, $zero, 1 		# Store 1 in register $s1, indicating presence of target value
+		add	$s1, $zero, $t5 		# Store 1 in register $s1, indicating presence of target value
 		j	finish
 		
 notStart:
@@ -68,20 +69,21 @@ notStart:
 		lw	$t6, 0($t6)		# Load value at testdata[end]
 		
 		bne	$a1, $t6, notEnd	# If (target != testdata[end])
-		addi	$s1, $zero, 1 		# Store 1 in register $s1, indicating presence of target value
+		add	$s1, $zero, $t5		# Store 1 in register $s1, indicating presence of target value
 		j	finish
 notEnd:		
-		addi	$s1, $zero, 0		# Store 0 in register $s1, indicating absence of target value
+		addi	$s1, $zero, -1		# Store 0 in register $s1, indicating absence of target value
 
 finish:	
 		jr	$ra		
 
 OutputMessage:	
 		li	$v0, 1
-		add	$a0, $a1, $zero		# Print target number to preface output message
+		add	$a0, $a2, $zero		# Print target number to preface output message
 		syscall
 				
-		bne	$a2, $zero, present		# Check register $a2 for presence of 0 (which would indicate the target number's absence)
+        li $t0, -1
+		bne	$a2, $t0, present		# Check register $a2 for presence of 0 (which would indicate the target number's absence)
 		
 absent:		
 		li	$v0, 4
@@ -100,7 +102,7 @@ OutputMessageEnd:
 
 
 				.data
-testData:		.word		2, 3, 26, 39, 2689
+testData:		.word		5, 5, 5, 7, 9, 10, 11, 12
 absentMessage:	.ascii		" was not found."
-target:			.word		39
+target:			.word		5
 presentMessage:	.ascii		" was found."
