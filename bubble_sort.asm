@@ -1,70 +1,84 @@
-#Aaron
-
-	.text
+.text
 main:
-	la $s7, numbers					#load address of numbers into $s7
+	# Load address of array into $a0
+	la $a0, array
 
-	li $s0, 0					#initialize counter 1 for loop 1
-	li $s6, 9 					#n - 1
-	
-	li $s1, 0 					#initialize counter 2 for loop 2
+	# Load array size into $a1
+	la $t0, array_length
+	lw $a1, 0($t0)
 
-	li $t3, 0					#initialize counter for printing
-	li $t4, 10
+	# Call the sorting function
+	jal bubble_sort
 
-	li $v0, 4					#print out message
-	la $a0, message
+	# End of program
+	li $v0, 10
 	syscall
 
-loop:
-	sll $t7, $s1, 2					#multiply $s1 by 2 and put it in t7
-	add $t7, $s7, $t7 				#add the address of numbers to t7
+bubble_sort:
+	# Function prologue
+	addi $sp, $sp, -4            # Adjust stack pointer
+	sw $ra, 0($sp)               # Save return address
 
-	lw $t0, 0($t7)  				#load numbers[j]	
-	lw $t1, 4($t7) 					#load numbers[j+1]
+	# Initialize loop variables i and j
+	li $t0, 1                    # i = 1
+	li $t1, 0                    # j = 0
 
-	slt $t2, $t0, $t1				#if t0 < t1
-	bne $t2, $zero, increment
+	# Calculate array_length - 2
+	addi $t6, $a1, -2            # Store array_length - 2 in $t6
 
-	sw $t1, 0($t7) 					#swap
-	sw $t0, 4($t7)
+	# Outer loop (i loop)
+	i_loop:
+		# Check if i >= array_length
+		# bge $t0, $a1, end_bubble_sort
+		slt $t7, $t0, $a1
+		beq $t7, $zero, end_bubble_sort
 
-increment:	
+		# Inner loop (j loop)
+		j_loop:
+			# Check if j > array_length - 2
+			# bgt $t1, $t6, next_i
+			slt $t7, $t6, $t1
+			bne $t7, $zero, next_i
 
-	addi $s1, $s1, 1				#increment t1
-	sub $s5, $s6, $s0 				#subtract s0 from s6
+			# Load array[j] into $t2
+			sll $t2, $t1, 2          # Calculate offset: j * 4 (size of int)
+			add $t2, $t2, $a0        # Address of array[j]
+			lw $t3, 0($t2)           # Load array[j] into $t3
 
-	bne  $s1, $s5, loop				#if s1 (counter for second loop) does not equal 9, loop
-	addi $s0, $s0, 1 				#otherwise add 1 to s0
-	li $s1, 0 					#reset s1 to 0
+			# Load array[j+1] into $t4
+			addi $t4, $t1, 1         # j + 1
+			sll $t4, $t4, 2          # Calculate offset: (j + 1) * 4 (size of int)
+			add $t4, $t4, $a0        # Address of array[j+1]
+			lw $t5, 0($t4)           # Load array[j+1] into $t5
 
-	bne  $s0, $s6, loop				# go back through loop with s1 = s1 + 1
-	
-print:
-	beq $t3, $t4, final				#if t3 = t4 go to final
-	
-	lw $t5, 0($s7)					#load from numbers
-	
-	li $v0, 1					#print the number
-	add $a0, $t5, $zero
-	# move $a0, $t5
-	syscall
+			# Compare array[j] and array[j+1]
+			# ble $t3, $t5, no_swap
+			slt $t7, $t5, $t3
+			beq $t7, $zero, no_swap
 
-	li $a0, 32					#print space
-	li $v0, 11
-	syscall
-	
-	addi $s7, $s7, 4				#increment through the numbers
-	addi $t3, $t3, 1				#increment counter
+			# Swap array[j] and array[j+1]
+			sw $t5, 0($t2)           # Store array[j+1] at array[j]
+			sw $t3, 0($t4)           # Store array[j] at array[j+1]
 
-	j print
+		no_swap:
+			# Increment j
+			addi $t1, $t1, 1
+			j j_loop
 
-final:	
-	li $v0, 10					#end program
-	syscall
+		next_i:
+			# Increment i
+			addi $t0, $t0, 1
 
+			# Reset j
+			li $t1, 0
+			j i_loop
 
-		.data
+	end_bubble_sort:
+		# Function epilogue
+		lw $ra, 0($sp)              # Restore return address
+		addi $sp, $sp, 4            # Restore stack pointer
+		jr $ra                      # Return
 
-numbers: .word 8, 100, 0, 3, 7, 9, 2, 7, -3, 0		#create array which holds numbers
-message: .ascii "Sorted: "							#message to be printed
+.data
+array_length:   .word 10                             # Size of the array
+array:          .word 7, 3, 9, 5, 2, 6, 3, 4, 10, 8   # Sample array of integers
