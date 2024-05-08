@@ -1,108 +1,132 @@
-		.text
-		.globl		main
+.text
+
+# Test code
 main:
-		la	$a0, testData	# Load address of array containing test data
-		la	$s0, target		# Load address of target value
-		lw	$a1, 0($s0)		# Load target value
-		
-		li $s1, -1
-		jal	BinarySearch		# Execute BinarySearch subroutine
-		
-		addi	$a2, $s1, 0
-		jal	OutputMessage		# Execute OutputMessage subroutine
-		
-		li	$v0, 10
-		syscall	
-		
-BinarySearch:
-		addi	$t1, $zero, 0		# Store 0 in register for start value
-		addi	$t2, $zero, 7		# Store 4 in register for end value (length - 1)
-		
-startLoop:		
-		addi	$t3, $t1, 1		# Add 1 to start
-				
-		slt 	$t4, $t3, $t2
-		beq		$t4, $zero, endLoop
-		# bgt	$t3, $t2, endLoop	# if (start + 1 > end)
-		# beq	$t3, $t2, endLoop	# if (start + 1 == end)
-		
-		sub	$t4, $t2, $t1		# (end - start)
-		srl $t4, $t4, 1
-		# div	$t4, $t4, 2		# (end - start) / 2
-		add	$t5, $t1, $t4		# mid = start + ((end - start) / 2)
-		
-		sll $t7, $t5, 2
-		# mul	$t7, $t5, 4		# Multiply mid by word length to use as offset
-						
-		add 	$t6, $a0, $t7		# testdata[mid] 
-		lw	$t6, 0($t6)		# Load value from testdata[mid]
-		
-		slt 	$t4, $a1, $t6
-		beq	$t4, $zero, afterElse
+	# Set up arguments
+	la $a0, arr     	# address of the array
+	la $t0, arr_length
+	lw $a1, 0($t0)  		# array length
+	la $t0, target
+	lw $a2, 0($t0)     # target value
 
-		# bgt	$a1, $t6, afterElse	# if (target > data[mid]) jump to afterElse
-		# beq	$a1, $t6, afterElse	# if (target == data[mid]) jump to afterElse
-		
-		add	$t2, $zero, $t5		# end = mid
-		j 	startLoop
-		
-afterElse:
-		add	$t1, $zero, $t5		# start = mid
-		j	startLoop
-		
-endLoop:
-		sll $t7, $t1, 2
-		#mul	$t7, $t1, 4		# Multiply start by word length to use as offset
-		
-		add 	$t6, $a0, $t7		# testdata[start]
-		lw	$t6, 0($t6)		# Load value at testdata[start]
-		
-		bne	$a1, $t6, notStart	# If (target != testdata[start])
-		add	$s1, $zero, $t5 		# Store 1 in register $s1, indicating presence of target value
-		j	finish
-		
-notStart:
-		sll $t7, $t2, 2
-		# mul	$t7, $t2, 4		# Multiply start by word length to use as offset
-				
-		add 	$t6, $a0, $t7		# testdata[end]
-		lw	$t6, 0($t6)		# Load value at testdata[end]
-		
-		bne	$a1, $t6, notEnd	# If (target != testdata[end])
-		add	$s1, $zero, $t5		# Store 1 in register $s1, indicating presence of target value
-		j	finish
-notEnd:		
-		addi	$s1, $zero, -1		# Store 0 in register $s1, indicating absence of target value
-
-finish:	
-		jr	$ra		
-
-OutputMessage:	
-		li	$v0, 1
-		add	$a0, $a2, $zero		# Print target number to preface output message
-		syscall
-				
-        li $t0, -1
-		bne	$a2, $t0, present		# Check register $a2 for presence of 0 (which would indicate the target number's absence)
-		
-absent:		
-		li	$v0, 4
-		la	$a0, absentMessage	# Output message indicating absence of number
-		syscall
-		
-		j	OutputMessageEnd
-
-present:
-		li	$v0, 4
-		la	$a0, presentMessage	# Output message indicating presence of number
-		syscall
-			
-OutputMessageEnd:
-		jr	$ra
+	# Call count function
+	jal count
 
 
-				.data
-testData:		.word		5, 5, 5, 7, 9, 10, 11, 12
-absentMessage:	.ascii		" was not found."
-target:			.word		5
-presentMessage:	.ascii		" was found."
+	add $t0, $v0, $zero # move result to $t0 to verify the result
+
+	# Print result
+	add $a0, $v0, $zero # move result to $a0
+	li $v0, 1           # syscall code for print_int
+	syscall
+
+	# Exit program
+	li $v0, 10          # syscall code for exit
+	syscall
+
+# Count function
+count:
+	# Save registers
+	addi $sp, $sp, -8
+	sw $ra, 0($sp)
+	sw $s0, 4($sp)
+
+	# Call binarySearch to find leftmost occurrence
+	li $a3, 1           # leftmost = true
+	jal binarySearch     # returns leftmost index or -1 if not found
+	add $s0, $v0, $zero # store leftmost index in $s0
+
+	# Check if leftmost index is found
+	# blt $s0, $zero, count_return_zero   # if left < 0
+	slt $t1, $s0, $zero
+	bne $t1, $zero, count_return_zero   # if left < 0
+
+	# Call binarySearch to find rightmost occurrence
+	li $a3, 0           # leftmost = false
+	jal binarySearch     # returns rightmost index or -1 if not found
+
+	# Calculate count
+	sub $v0, $v0, $s0   # count = right - left
+	addi $v0, $v0, 1    # count = count + 1
+
+count_return:
+	# Restore registers and return
+	lw $ra, 0($sp)
+	lw $s0, 4($sp)
+	addi $sp, $sp, 8
+	jr $ra
+
+count_return_zero:
+	li $v0, -1           # return 0
+	j count_return
+
+
+
+
+####################################### Binary search function #######################################
+binarySearch:
+	# Save registers
+	addi $sp, $sp, -4
+	sw $ra, 0($sp)
+
+	# Initialize variables
+	li $t0, 0           # lo = 0
+	add $t3, $a1, $zero # hi = arr.length - 1
+	li $t4, -1          # idx = -1
+
+binarySearch_loop:
+	# bgt $t0, $t3, binarySearch_done   # while (lo <= hi)
+	slt $t1, $t3, $t0 			# while (lo <= hi)
+	bne $t1, $zero, binarySearch_done 
+
+binarySearch_continue:
+	add $t5, $t0, $t3           # mid = (lo + hi)
+	srl $t5, $t5, 1             # mid >>> 1
+
+	# Calculate the address of arr[mid]
+	sll $t6, $t5, 2             # mid * 4 (each word is 4 bytes)
+	add $t6, $t6, $a0           # address of arr + offset
+
+	# Load arr[mid]
+	lw $t7, 0($t6)
+
+	# Compare target with arr[mid]
+	# bgt $a2, $t7, binarySearch_greaterThanMid # Check if target > arr[mid]
+	slt $t1, $t7, $a2
+	bne $t1, $zero, binarySearch_greaterThanMid # Check if target > arr[mid]
+
+	# blt $a2, $t7, binarySearch_lessThanMid # Check if target < arr[mid]
+	slt $t1, $a2, $t7
+	bne $t1, $zero, binarySearch_lessThanMid # Check if target < arr[mid]
+
+	# If target == arr[mid]
+	add $t4, $t5, $zero         # idx = mid
+	beq $a3, $zero, binarySearch_findRightMost   # if !leftmost, go to find rightmost
+	addi $t3, $t5, -1           # hi = mid - 1
+	j binarySearch_loop
+
+binarySearch_lessThanMid:
+	addi $t3, $t5, -1           # hi = mid - 1
+	j binarySearch_loop
+
+binarySearch_greaterThanMid:
+	addi $t0, $t5, 1            # lo = mid + 1
+	j binarySearch_loop
+
+binarySearch_findRightMost:
+	addi $t0, $t5, 1            # lo = mid + 1
+	j binarySearch_loop
+
+binarySearch_done:
+	add $v0, $t4, $zero        # return idx
+
+	# Restore registers and return
+	lw $ra, 0($sp)
+	addi $sp, $sp, 4
+	jr $ra
+
+.data
+arr: .word 1, 2, 3, 4, 4, 4, 5, 6, 7, 8
+arr_length: .word 10
+target: .word 4
+leftmost: .word 1
