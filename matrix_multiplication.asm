@@ -1,149 +1,117 @@
-
 	.text
-.globl multMatrices
+.globl main
 
 main:
-# Store M, N, P in $a? registers
-li   $a0, 2
-li   $a1, 2
-li   $a2, 2
-jal  multiply
+    # Initialize matrices
+    la $a0, arr0    		# Load base address of arr0
+    la $a1, arr1   			# Load base address of arr1
+    la $a2, arr2    		# Load base address of arr2
+    la $t0, array_size    	# Load size into $t0
+    lw $a3, 0($t0)  		# Load size into $a3
 
-li $v0, 10 	# Terminate program run and
-syscall 	# Exit
+    # Call multiply function
+    jal multiply
 
+    # Exit program
+    li $v0, 10      # syscall 10 (exit)
+    syscall
 
-
-
-
-
-
-
-
+# Function to multiply two matrices
 multiply:
-  # Register usage:
-  # n is $s0, m is $s1, p is $s2,
-  # r is $s3, c is $s4, i is $s5,
-  # sum is $s6
+    # Arguments:
+    # $a0: base address of arr0
+    # $a1: base address of arr1
+    # $a2: base address of arr2
+    # $a3: dimension of the matrix (size)
 
-  # Prologue
-  sw   $30, -4($sp)
-#   la   $30, -4($sp)
-  addi $30, $29, -4
-  sw   $ra, -4($30)
-  sw   $s0, -8($30)
-  sw   $s1, -12($30)
-  sw   $s2, -16($30)
-  sw   $s3, -20($30)
-  sw   $s4, -24($30)
-  sw   $s5, -28($30)
-  sw   $s6, -32($30)
-  addi $sp, $sp, -36
+    # Save return address
+    addi $sp, $sp, -4
+    sw $ra, 0($sp)
 
-  # Save arguments
-#   move $s0, $a0             # n
-#   move $s1, $a1             # m
-#   move $s2, $a2             # p
+    # Initialize loop variables
+    li $t0, 0   # i = 0
 
-  add $s0, $a0, $zero             # n
-  add $s1, $a1, $zero             # m
-  add $s2, $a2, $zero             # p
+outer_loop:
+    # bge $t0, $a3, end_outer_loop # Exit outer loop if i >= size
+	slt $t9, $t0, $a3
+	beq $t9, $zero, end_outer_loop # Exit outer loop if i >= size
 
+    # Initialize arr2[i][j] to 0
+    li $t1, 0   # j = 0
 
-  add $s0, $a0, $zero             # n
+inner_loop:
+    # bge $t1, $a3, end_inner_loop # Exit inner loop if j >= size
+	slt $t9, $t1, $a3
+	beq $t9, $zero, end_inner_loop # Exit inner loop if j >= size
 
+    # Initialize k and sum to 0
+    li $t2, 0   # k = 0
+    li $t3, 0   # sum = 0
 
-  li   $s3, 0               # r = 0
-  li   $t0, 4               # sizeof(Int)
+    # Loop for matrix multiplication
+multiply_loop:
+    # bge $t2, $a3, end_multiply_loop # Exit multiply loop if k >= size
+	slt $t9, $t2, $a3
+	beq $t9, $zero, end_multiply_loop # Exit multiply loop if k >= size
 
-mult_loop:
-#   bge  $s3, $s0, mult_end   # if r >= n, branch
-  slt $t1, $s3, $s0
-  beq $t1, $zero, mult_end  # if r >= n, branch
-  li   $s4, 0               # c = 0
+	# Calculate offset for arr0[i][k]
+	mul $t7, $t0, $a3      # i * size
+	sll $t7, $t7, 2        # i * size * 4
+	sll $t9, $t2, 2        # k*4
+	add $t7, $t7, $t9      # i * size * 4 + 4*k
+	add $t7, $a0, $t7      # arr0 + i * size * 4 + 4*k
+    lw $t4, 0($t7)         # Load arr0[i][k]
 
-mult_loop2:
-#   bge  $s4, $s2, mult_end2  # if c >= p, branch
-  slt $t1, $s4, $s2
-  beq $t1, $zero, mult_end2 # if c >= p, branch
+	# Calculate offset for arr1[k][j]
+	mul $t8, $t2, $a3      # k * size
+	sll $t8, $t8, 2        # k * size * 4
+	sll $t9, $t1, 2        # j*4
+	add $t8, $t8, $t9      # k * size * 4 + j*4
+	add $t8, $a1, $t8      # arr1 + k * size * 4 + j*4
+    lw $t5, 0($t8)         # Load arr1[k][j]
 
-  li   $s6, 0               # int sum = 0;
-  j    mult_loop3
+    mul $t6, $t4, $t5      # arr0[i][k] * arr1[k][j]
+    add $t3, $t3, $t6      # sum += arr0[i][k] * arr1[k][j]
 
-mult_store:
-  mul  $t3, $s3, $s2        # t3 = r * p
-  mul  $t3, $t3, $t0        # t3 = t3 * 4
-  mul  $t4, $s4, $t0        # t4 = c * 4
-  add  $t3, $t3, $t4        # t3 = t3 * t4 = (r * p * 4) + (c * 4)
-  la   $t1, MATRIX_C
-  add  $t1, $t1, $t3
-  sw   $s6, 0($t1)             # C[r][c] = sum;
-#   sw   $s6, MATRIX_C($t3)          # C[r][c] = sum;
+    # Increment pointers
+    addi $t2, $t2, 1       # Increment k
 
+    j multiply_loop     # Repeat multiply loop
 
-  addi $s4, $s4, 1          # c++
+end_multiply_loop:
+	# Calculate offset for arr2[i][j]
+	mul $t9, $t0, $a3      # i * size
+	sll $t9, $t9, 2        # i * size * 4
+	sll $t7, $t1, 2        # j*4
+	add $t9, $t9, $t7      # i * size * 4 + j*4
+	add $t9, $a2, $t9      # arr2 + i * size * 4 + j*4
 
-  li   $s5, 0               # i = 0
-  j    mult_loop2
+    # Store sum in arr2[i][j]
+    sw $t3, 0($t9)         # Store sum in arr2[i][j]
 
-mult_loop3:
-	# bge  $s5, $s1, mult_store # if i >= m, branch
-	slt $t1, $s5, $s1
-	beq $t1, $zero, mult_store # if i >= m, branch
+    # Increment j
+    addi $t1, $t1, 1    # Increment j
 
+    j inner_loop        # Repeat inner loop
 
-  # A[r][i]
-  mul  $t5, $s3, $s1        # t5 = r * m
-  mul  $t5, $t5, $t0        # t5 = t5 * 4
-  mul  $t6, $s5, $t0        # t6 = i * 4
-  add  $t5, $t5, $t6        # t5 = (r * m * 4) + (i * 4)
-  la   $t1, MATRIX_A
-  add  $t1, $t1, $t5
-  lw   $t5, 0($t1)
-#   lw   $t5, MATRIX_A($t5)
+end_inner_loop:
+    # Increment i
+    addi $t0, $t0, 1    # Increment i
 
+    # Reset j to 0
+    li $t1, 0           # Reset j
 
-  # B[i][c]
-  mul  $t7, $s5, $s2        # t7 = i * n
-  mul  $t7, $t7, $t0        # t7 = t7 * 4
-  mul  $t8, $s4, $t0        # t8 = 4 * c
-  add  $t7, $t7, $t8        # t7 = (i * n * 4) + (c * 4)
-  la   $t1, MATRIX_B
-  add  $t1, $t1, $t7
-  lw   $t7, 0($t1)
-#   lw   $t7, MATRIX_B($t7)
+    j outer_loop        # Repeat outer loop
 
+end_outer_loop:
+    # Restore return address
+    lw $ra, 0($sp)
+    addi $sp, $sp, 4
+    jr $ra              # Return to the caller
 
-  mul  $t7, $t5, $t7        # t7 = t5 * t7
-  add  $s6, $s6, $t7        # sum = sum + t7
+.data
+    array_size: .word 3     # Dimension of the matrices
+    arr0: 		.word 1, 2, 3, 4, 5, 6, 7, 8, 9  # Sample matrix arr0
+    arr1: 		.word 9, 8, 7, 6, 5, 4, 3, 2, 1  # Sample matrix arr1
+    arr2: 		.space 36   # Space for arr2 (size*size matrix)
 
-  addi $s5, $s5, 1          # i++
-  j    mult_loop3
-
-mult_end2:
-  addi $s3, $s3, 1          # r++
-  j    mult_loop
-
-mult_end:
-  # Epilogue
-  lw   $ra, -4($30)
-  lw   $s0, -8($30)
-  lw   $s1, -12($30)
-  lw   $s2, -16($30)
-  lw   $s3, -20($30)
-  lw   $s4, -24($30)
-  lw   $s5, -28($30)
-  lw   $s6, -32($30)
-#   la   $sp, 4($30)
-  addi $29, $30, 4
-  lw   $30, 0($30)
-  jr   $ra
-
-
-   .data
-N: .word  2
-M: .word  2
-P: .word  2
-MATRIX_A: .word  1, 2, 3, 4
-MATRIX_B: .word  8, 7, 6, 5
-MATRIX_C: .space 16
