@@ -16,6 +16,7 @@ main:
     ####################### Run Bubble Sort on UB array #######################
 	la $t0, ARRAY_U_SIZE 	# Load array size into $a1
 	lw $a1, 0($t0)
+
 	jal bubble_sort 	# Call the sorting function
     ####################### Run Bubble Sort on UB array #######################
 
@@ -25,6 +26,7 @@ main:
 	la $t0, ARRAY_U_SIZE
 	lw $a2, 0($t0)
     addi $a2, $a2, -1   # set right index
+
     jal quicksort       # quickSort(a, 0, array_size);
     ####################### Run Quick Sort on UQ array #######################
 
@@ -46,16 +48,15 @@ main:
 	la $t0, TARGET_X
 	lw $a2, 0($t0)       # target value
 
-	# Call count_occurences function
-	jal count_occurences
+	jal count_occurences # Call count_occurences function
 
 	la $t1, N_OCCURENCES
 	sw $v0, 0($t1)		 # store the number of occurences
     #################### Binary Search - Find N occurences ####################
 
-	# End of program
+	
 	li $v0, 10
-	syscall
+	syscall # End of program
 
 #################################### MAIN #####################################
 
@@ -492,7 +493,7 @@ binarySearch_done:
 
 	.data
 ARRAY_U_SIZE: 	.word 10                              # ARRAY SIZE
-ARRAY_U:    	.word 4, 3, 9, 5, 2, 6, 1, 4, 4, 8   # ARRAY U
+ARRAY_U:    	.word 4, 3, 9, 5, 2, 6, 1, 4, 4, 8    # ARRAY U
 ARRAY_UB: 		.space 40                             # ARRAY UB
 ARRAY_UQ: 		.space 40                             # ARRAY UQ
 
