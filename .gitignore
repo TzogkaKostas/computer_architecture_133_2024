@@ -1,4 +1,8 @@
 test.asm
+test.py
+data.txt
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/settings.json
+__pycache__/mips_data.cpython-38.pyc
+data/__pycache__/mips_data.cpython-38.pyc

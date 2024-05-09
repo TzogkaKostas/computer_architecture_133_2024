@@ -3,7 +3,7 @@ from mips_data import *
 
 def print_array_only_for_qtspim(array, array_name, filename, max_per_line):
     with open(filename, 'w') as f:
-        print("%s_SIZE: .word %d" %(array_name, 4*len(array)), file=f)
+        print("%s_SIZE: .word %d" %(array_name, len(array)), file=f)
         print(array_name, ": \n\t\t.word ", end="", file=f)
         i = 1
         for num in array:
@@ -19,7 +19,7 @@ def print_array_only_for_qtspim(array, array_name, filename, max_per_line):
 
 def print_array(array, array_name, filename, max_per_line):
     with open(filename, 'w') as f:
-        print("%s_SIZE: \t\t.word %d" %(array_name, 4*len(array)), file=f)
+        print("%s_SIZE: \t\t.word %d" %(array_name, len(array)), file=f)
         print(array_name + ": \t\t.word ", ", ".join(map(str, array)), file=f)
 
 print_array(ARRAY_U, "ARRAY_U", "ARRAY_U.data", 25)
