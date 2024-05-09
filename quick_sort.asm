@@ -1,136 +1,129 @@
-#------------------------------------#
-# Authored by: Bharath Karumudi     #
-# Purpose Quicksort in MIPS         #
-#------------------------------------#
+# Based on https://www.programminghomeworkhelper.com/quick-sort-implementation-in-mips-assembly/
 
+    .text
 
-.text # Defines the start of the code section for the program .
-.globl main
-
+# int main()
 main:
-la $t0, array # Moves the address of array into register $t0.
-addi $a0, $t0, 0 # Set argument 1 to the array.
-addi $a1, $zero, 0 # Set argument 2 to (low = 0)
-addi $a2, $zero, 7 # Set argument 3 to (high = 7, last index in array)
-jal quicksort # Call quick sort
-li $v0, 10 # Terminate program run and
-syscall # Exit
+    la $a0, array       # set first argument to a
+    li $a1, 0         # set second argument to 0
+    la $t0, array_size
+	lw $a2, 0($t0)
+    addi $a2, $a2, -1
+    
+    jal quicksort       # quickSort(a, 0, array_size);
+
+    li $v0, 10          # terminate program using syscall 10
+    syscall
+
+# void quickSort( uint32_t a[], int l, int r)
+# On entry: a0=a[]
+#           a1=l
+#           a2=r
+
+quicksort:
+    addi $sp, $sp, -20  # allocate space for saving registers in the stack
+    sw $ra, 0($sp)      # save return address register in the stack
+    sw $s0, 4($sp)      # save $s0 register in the stack
+    sw $s1, 8($sp)      # save $s1 register in the stack
+    sw $s2, 12($sp)     # save $s2 register in the stack
+    sw $s3, 16($sp)     # save $s3 register in the stack
+    # bge $a1, $a2, endif1 # if( l < r )
+    slt $t5, $a1, $a2
+    beq $t5, $zero, endif1 # if( l < r )
+
+    # divide and conquer
+    add $s0, $a0, $zero # save value of $a0
+    add $s1, $a1, $zero # save value of $a1
+    add $s2, $a2, $zero # save value of $a2
+    jal partition       # j = partition( a, l, r);
+    add $s3, $v0, $zero # save return value in $s3 (j)
+    add $a0, $s0, $zero # load saved value of $a0
+    add $a1, $s1, $zero # load saved value of $a1
+    addi $a2, $s3, -1   # load value of j-1
+    jal quicksort       # quickSort( a, l, j-1);
+    add $a0, $s0, $zero # load saved value of $a0
+    addi $a1, $s3, 1    # load value of j+1
+    add $a2, $s2, $zero # load saved value of $a2
+    jal quicksort       # quickSort( a, j+1, r);
+
+endif1:
+    lw $ra, 0($sp)      # restore contents of $ra from the stack
+    lw $s0, 4($sp)      # restore $s0 register from the stack
+    lw $s1, 8($sp)      # restore $s1 register from the stack
+    lw $s2, 12($sp)     # restore $s2 register from the stack
+    lw $s3, 16($sp)     # restore $s3 register from the stack
+    addi $sp, $sp, 20   # restore stack pointer
+    jr $ra
+
+# int partition(uint32_t a[], int l, int r)
+# On entry: a0=a[]
+#           a1=l
+#           a2=r
+
+partition:
+    addi $sp, $sp, -16  # allocate space for saving registers in the stack
+    sw $ra, 0($sp)      # save return address register in the stack
+    sw $s0, 4($sp)      # save $s0 register in the stack
+    sw $s1, 8($sp)      # save $s1 register in the stack
+    sw $s2, 12($sp)     # save $s2 register in the stack
+    sll $t4, $a1, 2     # multiply l by 4 to get offset in array
+    add $t4, $t4, $a0   # get address of a[l] in t4
+    lw  $s0, 0($t4)      # pivot = a[l]; $s0 will be pivot
+    add $s1, $a1, $zero # i = l;  $s1 will be i
+    addi $s2, $a2, 1    # j = r+1;  $s2 will be j
+
+while1:                 # while( 1)
+    # do
+    do1:                # do
+    addi $s1, $s1, 1    #   ++i;
+    sll $t1, $s1, 2     # multiply i by 4 to get offset in array
+    add $t1, $t1, $a0   # get address of a[i] in t1
+    lw  $t0, 0($t1)     # $t0 = a[i]
+
+    # bgt $t0, $s0, do2   # while( a[i] <= pivot && i <= r );
+    slt $t5, $s0, $t0
+    bne $t5, $zero, do2 # while( a[i] <= pivot && i <= r );
+
+    # bgt $s1, $a2, do2
+    slt $t5, $a2, $s1
+    bne $t5, $zero, do2
+
+    j   do1
+    # while( a[j] > pivot );
+    do2:                # do
+    addi $s2, $s2, -1   # –j;
+    sll $t2, $s2, 2     # multiply j by 4 to get offset in array
+    add $t2, $t2, $a0   # get address of a[j] in t2
+    lw  $t0, 0($t2)      # $t0 = a[j]
+
+    # bgt $t0, $s0, do2 # while( a[j] > pivot );
+    slt $t5, $s0, $t0
+    bne $t5, $zero, do2 # while( a[j] > pivot );
+
+    # bge $s1, $s2, brk1  # if( i >= j ) break;
+    slt $t5, $s1, $s2
+    beq $t5, $zero, brk1 # if( i >= j ) break;
+
+    lw $t0, 0($t1)       # t = a[i];
+    lw $t3, 0($t2)       # a[i] = a[j];
+    sw $t3, 0($t1)
+    sw $t0, 0($t2)       # a[j] = t;
+    j while1            # }
+
+brk1:
+    lw $t0, 0($t4)      # t = a[l];
+    lw $t3, 0($t2)      # a[l] = a[j];
+    sw $t3, 0($t4)
+    sw $t0, 0($t2)      # a[j] = t;
+    add $v0, $s2, $zero # return j;
+    lw $ra, 0($sp)      # restore contents of $ra from the stack
+    lw $s0, 4($sp)      # restore $s0 register from the stack
+    lw $s1, 8($sp)      # restore $s1 register from the stack
+    lw $s2, 12($sp)     # restore $s2 register from the stack
+    addi $sp, $sp, 16   # restore stack pointer
+    jr $ra
 
 
-swap:				#swap method
-
-	addi $sp, $sp, -12	# Make stack room for three
-
-	sw $a0, 0($sp)		# Store a0
-	sw $a1, 4($sp)		# Store a1
-	sw $a2, 8($sp)		# store a2
-
-	sll $t1, $a1, 2 	#t1 = 4a
-	add $t1, $a0, $t1	#t1 = arr + 4a
-	lw $s3, 0($t1)		#s3  t = array[a]
-
-	sll $t2, $a2, 2		#t2 = 4b
-	add $t2, $a0, $t2	#t2 = arr + 4b
-	lw $s4, 0($t2)		#s4 = arr[b]
-
-	sw $s4, 0($t1)		#arr[a] = arr[b]
-	sw $s3, 0($t2)		#arr[b] = t 
-
-
-	addi $sp, $sp, 12	#Restoring the stack size
-	jr $ra			#jump back to the caller
-	
-
-
-partition: 			#partition method
-
-	addi $sp, $sp, -16	#Make room for 5
-
-	sw $a0, 0($sp)		#store a0
-	sw $a1, 4($sp)		#store a1
-	sw $a2, 8($sp)		#store a2
-	sw $ra, 12($sp)		#store return address
-	
-	add $s1, $a1, $zero	#s1 = low
-	add $s2, $a2, $zero	#s2 = high
-
-	sll $t1, $s2, 2		# t1 = 4*high
-	add $t1, $a0, $t1	# t1 = arr + 4*high
-	lw $t2, 0($t1)		# t2 = arr[high] //pivot
-
-	addi $t3, $s1, -1 	#t3, i=low -1
-	add $t4, $s1, $zero	#t4, j=low
-	addi $t5, $s2, -1	#t5 = high - 1
-
-	forloop: 
-		slt $t6, $t5, $t4	#t6=1 if j>high-1, t7=0 if j<=high-1
-		bne $t6, $zero, endfor	#if t6=1 then branch to endfor
-
-		sll $t1, $t4, 2		#t1 = j*4
-		add $t1, $t1, $a0	#t1 = arr + 4j
-		lw $t7, 0($t1)		#t7 = arr[j]
-
-		slt $t8, $t2, $t7	#t8 = 1 if pivot < arr[j], 0 if arr[j]<=pivot
-		bne $t8, $zero, endfif	#if t8=1 then branch to endfif
-		addi $t3, $t3, 1	#i=i+1
-
-		add $a1, $t3, $zero	#a1 = i
-		add $a2, $t4, $zero	#a2 = j
-		jal swap		#swap(arr, i, j)
-		
-		addi $t4, $t4, 1	#j++
-		j forloop
-
-	    endfif:
-		addi $t4, $t4, 1	#j++
-		j forloop		#junp back to forloop
-
-	endfor:
-		addi $a1, $t3, 1		#a1 = i+1
-		add $a2, $s2, $zero		#a2 = high
-		add $v0, $zero, $a1		#v0 = i+1 return (i + 1);
-		jal swap			#swap(arr, i + 1, high);
-
-		lw $ra, 12($sp)			#return address
-		addi $sp, $sp, 16		#restore the stack
-		jr $ra				#junp back to the caller
-
-quicksort:				#quicksort method
-
-	addi $sp, $sp, -16		# Make room for 4
-
-	sw $a0, 0($sp)			# a0
-	sw $a1, 4($sp)			# low
-	sw $a2, 8($sp)			# high
-	sw $ra, 12($sp)			# return address
-
-	add $t0, $a2, $zero		#saving high in t0
-
-	slt $t1, $a1, $t0		# t1=1 if low < high, else 0
-	beq $t1, $zero, endif		# if low >= high, endif
-
-	jal partition			# call partition 
-	add $s0, $v0, $zero		# pivot, s0= v0
-
-	lw $a1, 4($sp)			#a1 = low
-	addi $a2, $s0, -1		#a2 = pi -1
-	jal quicksort			#call quicksort
-
-	addi $a1, $s0, 1		#a1 = pi + 1
-	lw $a2, 8($sp)			#a2 = high
-	jal quicksort			#call quicksort
-
- endif:
-
- 	lw $a0, 0($sp)			#restore a0
- 	lw $a1, 4($sp)			#restore a1
- 	lw $a2, 8($sp)			#restore a2
- 	lw $ra, 12($sp)			#restore return address
- 	addi $sp, $sp, 16		#restore the stack
- 	jr $ra				#return to caller
-
-
-		.data # Defines variable section of an assembly routine.
-array:	.word 12,15,10,5,7,1,2,3 # Define a variable named array as a word (integer) array.
-# After your program has run, the integers in this array
-# should be sorted.
+.data
+array_size: .word 15
+array:      .word 12, 1, 15, 3, 9, 10, 7, 5, 11, 7, 1, 2, 3, 9, 10
