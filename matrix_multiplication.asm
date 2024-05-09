@@ -1,3 +1,4 @@
+# Based on https://www.scaler.com/topics/matrix-multiplication-in-cpp/ and https://jarrettbillingsley.github.io/teaching/classes/cs0447/guides/correspondences.html
 	.text
 .globl main
 
