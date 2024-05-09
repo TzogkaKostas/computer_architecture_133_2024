@@ -39,6 +39,8 @@ bubble_sort:
 		sll $t7, $t0, 2			# i * 4
 		sub $t6, $t8, $t7 		# $t6 = $t6 - i = 4*(length - 1) - i*4 
 
+		li $t9, 0 # initialized swapped flag to 0
+
 		# Inner loop (j loop)
 		j_loop:
 			# check if address of array[j] >= address of array[length-1] 
@@ -55,6 +57,7 @@ bubble_sort:
 			# Swap array[j] and array[j+1]
 			sw $t5, 0($t1)           # Store array[j+1] at array[j]
 			sw $t3, 4($t1)           # Store array[j] at array[j+1]
+			li $t9, 1 # set swapped flag to 1
 
 		no_swap:
 			# Increment pointer $t1 (&array[j])
@@ -62,6 +65,10 @@ bubble_sort:
 			j j_loop
 
 		next_i:
+
+			# check if any swaps occured
+			beq $t9, $zero, end_bubble_sort
+
 			# Increment i
 			addi $t0, $t0, 1
 
