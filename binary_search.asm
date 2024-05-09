@@ -11,11 +11,12 @@ main:
 	la $t0, target
 	lw $a2, 0($t0)     # target value
 
-	# Call count function
-	jal count
-
+	# Call count_occurences function
+	jal count_occurences
 
 	add $t0, $v0, $zero # move result to $t0 to verify the result
+	la $t1, N_OCCURENCES
+	sw $v0, 0($t1)
 
 	# Print result
 	add $a0, $v0, $zero # move result to $a0
@@ -26,8 +27,8 @@ main:
 	li $v0, 10          # syscall code for exit
 	syscall
 
-# Count function
-count:
+####################################### Count occurences function #######################################
+count_occurences:
 	# Save registers
 	addi $sp, $sp, -8
 	sw $ra, 0($sp)
@@ -132,3 +133,4 @@ arr: .word 1, 2, 3, 4, 4, 4, 5, 6, 7, 8
 arr_length: .word 10
 target: .word 4
 leftmost: .word 1
+N_OCCURENCES: .word -1

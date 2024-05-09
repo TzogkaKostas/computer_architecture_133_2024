@@ -1,11 +1,11 @@
-#################################### MAIN ####################################
+#################################### MAIN #####################################
 
 	.text
 main:
     ##################### Copy U array to UQ and UB array #####################
 	la $a0, ARRAY_UQ    # Address of UQ array
 	la $a1, ARRAY_U     # Address of U array
-	la $t0, ARRAY_SIZE
+	la $t0, ARRAY_U_SIZE
 	lw $a2, 0($t0)		# Size of the arrays
 	jal copy_array 		# Call the copy_array procedure
 
@@ -14,15 +14,15 @@ main:
     ##################### Copy U array to UQ and UB array #####################
 
     ####################### Run Bubble Sort on UB array #######################
-	la $t0, ARRAY_SIZE 	# Load array size into $a1
+	la $t0, ARRAY_U_SIZE 	# Load array size into $a1
 	lw $a1, 0($t0)
 	jal bubble_sort 	# Call the sorting function
     ####################### Run Bubble Sort on UB array #######################
 
-    ####################### Run Quick Sort on UQ array #######################
+    ####################### Run Quick Sort on UQ array ########################
     la $a0, ARRAY_UQ    # Address of UQ array
     li $a1, 0           # set left index
-	la $t0, ARRAY_SIZE
+	la $t0, ARRAY_U_SIZE
 	lw $a2, 0($t0)
     addi $a2, $a2, -1   # set right index
     jal quicksort       # quickSort(a, 0, array_size);
@@ -37,13 +37,27 @@ main:
     lw $a3, 0($t0)  	# Load size into $a3
     
     jal multiply 		# Call multiply function
-    ##################### Matrix Multiplication: P = AxB #####################
+    ##################### Matrix Multiplication: P = AxB ######################
+
+    #################### Binary Search - Find N occurences ####################
+	la $a0, ARRAY_UQ     # Address of UQ array
+	la $t0, ARRAY_U_SIZE
+	lw $a1, 0($t0)  	 # Size of the array
+	la $t0, TARGET_X
+	lw $a2, 0($t0)       # target value
+
+	# Call count_occurences function
+	jal count_occurences
+
+	la $t1, N_OCCURENCES
+	sw $v0, 0($t1)		 # store the number of occurences
+    #################### Binary Search - Find N occurences ####################
 
 	# End of program
 	li $v0, 10
 	syscall
 
-#################################### MAIN ####################################
+#################################### MAIN #####################################
 
 
 
@@ -370,21 +384,125 @@ end_outer_loop:
 ####################### MATRIC MULTIPLICATION PROCEDURE #######################
 
 
+####################### BINARY SEARCH (N OCCURENCES) PROCEDURE #######################
+# Count occurences function 
+count_occurences:
+	# Save registers
+	addi $sp, $sp, -8
+	sw $ra, 0($sp)
+	sw $s0, 4($sp)
+
+	# Call binarySearch to find leftmost occurrence
+	li $a3, 1           # leftmost = true
+	jal binarySearch     # returns leftmost index or -1 if not found
+	add $s0, $v0, $zero # store leftmost index in $s0
+
+	# Check if leftmost index is found
+	# blt $s0, $zero, count_return_zero   # if left < 0
+	slt $t1, $s0, $zero
+	bne $t1, $zero, count_return_zero   # if left < 0
+
+	# Call binarySearch to find rightmost occurrence
+	li $a3, 0           # leftmost = false
+	jal binarySearch     # returns rightmost index or -1 if not found
+
+	# Calculate count
+	sub $v0, $v0, $s0   # count = right - left
+	addi $v0, $v0, 1    # count = count + 1
+
+count_return:
+	# Restore registers and return
+	lw $ra, 0($sp)
+	lw $s0, 4($sp)
+	addi $sp, $sp, 8
+	jr $ra
+
+count_return_zero:
+	li $v0, -1           # return 0
+	j count_return
+
+
+# Binary search function 
+binarySearch:
+	# Save registers
+	addi $sp, $sp, -4
+	sw $ra, 0($sp)
+
+	# Initialize variables
+	li $t0, 0           # lo = 0
+	add $t3, $a1, $zero # hi = arr.length - 1
+	li $t4, -1          # idx = -1
+
+binarySearch_loop:
+	# bgt $t0, $t3, binarySearch_done   # while (lo <= hi)
+	slt $t1, $t3, $t0 			# while (lo <= hi)
+	bne $t1, $zero, binarySearch_done 
+
+binarySearch_continue:
+	add $t5, $t0, $t3           # mid = (lo + hi)
+	srl $t5, $t5, 1             # mid >>> 1
+
+	# Calculate the address of arr[mid]
+	sll $t6, $t5, 2             # mid * 4 (each word is 4 bytes)
+	add $t6, $t6, $a0           # address of arr + offset
+
+	# Load arr[mid]
+	lw $t7, 0($t6)
+
+	# Compare target with arr[mid]
+	# bgt $a2, $t7, binarySearch_greaterThanMid # Check if target > arr[mid]
+	slt $t1, $t7, $a2
+	bne $t1, $zero, binarySearch_greaterThanMid # Check if target > arr[mid]
+
+	# blt $a2, $t7, binarySearch_lessThanMid # Check if target < arr[mid]
+	slt $t1, $a2, $t7
+	bne $t1, $zero, binarySearch_lessThanMid # Check if target < arr[mid]
+
+	# If target == arr[mid]
+	add $t4, $t5, $zero         # idx = mid
+	beq $a3, $zero, binarySearch_findRightMost   # if !leftmost, go to find rightmost
+	addi $t3, $t5, -1           # hi = mid - 1
+	j binarySearch_loop
+
+binarySearch_lessThanMid:
+	addi $t3, $t5, -1           # hi = mid - 1
+	j binarySearch_loop
+
+binarySearch_greaterThanMid:
+	addi $t0, $t5, 1            # lo = mid + 1
+	j binarySearch_loop
+
+binarySearch_findRightMost:
+	addi $t0, $t5, 1            # lo = mid + 1
+	j binarySearch_loop
+
+binarySearch_done:
+	add $v0, $t4, $zero        # return idx
+
+	# Restore registers and return
+	lw $ra, 0($sp)
+	addi $sp, $sp, 4
+	jr $ra
+####################### BINARY SEARCH (N OCCURENCES) PROCEDURE #######################
+
+
 
 
 ################################ DATA SEGMENT ################################
 
 	.data
-ARRAY_SIZE: .word 10                              # ARRAY SIZE
-ARRAY_U:    .word 7, 3, 9, 5, 2, 6, 1, 4, 10, 8   # ARRAY U
-ARRAY_UB: 	.space 40                             # ARRAY UB
-ARRAY_UQ: 	.space 40                             # ARRAY UQ
+ARRAY_U_SIZE: 	.word 10                              # ARRAY SIZE
+ARRAY_U:    	.word 4, 3, 9, 5, 2, 6, 1, 4, 4, 8   # ARRAY U
+ARRAY_UB: 		.space 40                             # ARRAY UB
+ARRAY_UQ: 		.space 40                             # ARRAY UQ
 
 
-DIMENSION:	.word 3							  	  # DIMENSION OF THE ARRAYS
-ARRAY_A: 	.word 1, 2, 3, 4, 5, 6, 7, 8, 9  	  # ARRAY A
-ARRAY_B: 	.word 9, 8, 7, 6, 5, 4, 3, 2, 1       # ARRAY B
-ARRAY_P: 	.space 36                             # ARRAY P
+DIMENSION:		.word 3							  	  # DIMENSION OF THE ARRAYS
+ARRAY_A: 		.word 1, 2, 3, 4, 5, 6, 7, 8, 9  	  # ARRAY A
+ARRAY_B: 		.word 9, 8, 7, 6, 5, 4, 3, 2, 1       # ARRAY B
+ARRAY_P: 		.space 36                             # ARRAY P
 
+TARGET_X: 		.word 4								  # TARGET VALUE FOR THE BINARY SEARCH
+N_OCCURENCES: 	.word -1							  # NUMBER OF OCCURENCES OF THE TARGET VALUE
 
 ################################ DATA SEGMENT ################################
