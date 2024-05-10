@@ -26,7 +26,7 @@ main:
 	la $t0, ARRAY_U_SIZE
 	lw $a2, 0($t0)
     addi $a2, $a2, -1   # set right index
-
+ 
     jal quicksort       # quickSort(a, 0, array_size);
 	###########################################################################
 
@@ -70,11 +70,13 @@ bubble_sort:
 	sw $ra, 0($sp)               # Save return address
 
 	# Initialize loop variables i and j
-	li $t0, 1                    # i = 1
-	li $t1, 0                    # j = 0
+	li $t0, 0                    # i = 0
+	add $t1, $a0, $zero			 # $t1 is a pointer to array[j]
 
-	# Calculate array_length - 2
-	addi $t6, $a1, -2            # Store array_length - 2 in $t6
+	# Calculate address of array[length-1]
+	addi $t8, $a1, -1
+	sll $t8, $t8, 2			# length * 4
+	add $t8, $a0, $t8
 
 	# Outer loop (i loop)
 	i_loop:
@@ -83,23 +85,20 @@ bubble_sort:
 		slt $t7, $t0, $a1
 		beq $t7, $zero, end_bubble_sort
 
+		sll $t7, $t0, 2			# i * 4
+		sub $t6, $t8, $t7 		# $t6 = $t6 - i = 4*(length - 1) - i*4 
+
+		li $t9, 0 # initialized swapped flag to 0
+
 		# Inner loop (j loop)
 		j_loop:
-			# Check if j > array_length - 2
-			# bgt $t1, $t6, next_i
-			slt $t7, $t6, $t1
-			bne $t7, $zero, next_i
+			# check if address of array[j] >= address of array[length-1] 
+			# bge $t1, $t6, next_i
+			slt $t7, $t1, $t6
+			beq $t7, $zero, next_i
 
-			# Load array[j] into $t2
-			sll $t2, $t1, 2          # Calculate offset: j * 4 (size of int)
-			add $t2, $t2, $a0        # Address of array[j]
-			lw $t3, 0($t2)           # Load array[j] into $t3
-
-			# Load array[j+1] into $t4
-			addi $t4, $t1, 1         # j + 1
-			sll $t4, $t4, 2          # Calculate offset: (j + 1) * 4 (size of int)
-			add $t4, $t4, $a0        # Address of array[j+1]
-			lw $t5, 0($t4)           # Load array[j+1] into $t5
+			lw $t3, 0($t1)           # Load array[j] into $t3
+			lw $t5, 4($t1)           # Load array[j+1] into $t5
 
 			# Compare array[j] and array[j+1]
 			# ble $t3, $t5, no_swap
@@ -107,20 +106,25 @@ bubble_sort:
 			beq $t7, $zero, no_swap
 
 			# Swap array[j] and array[j+1]
-			sw $t5, 0($t2)           # Store array[j+1] at array[j]
-			sw $t3, 0($t4)           # Store array[j] at array[j+1]
+			sw $t5, 0($t1)           # Store array[j+1] at array[j]
+			sw $t3, 4($t1)           # Store array[j] at array[j+1]
+			li $t9, 1 # set swapped flag to 1
 
 		no_swap:
-			# Increment j
-			addi $t1, $t1, 1
+			# Increment pointer $t1 (&array[j])
+			addi $t1, $t1, 4
 			j j_loop
 
 		next_i:
+
+			# check if any swaps occured
+			beq $t9, $zero, end_bubble_sort
+
 			# Increment i
 			addi $t0, $t0, 1
 
 			# Reset j
-			li $t1, 0
+			add $t1, $a0, $zero
 			j i_loop
 
 	end_bubble_sort:
@@ -491,7 +495,7 @@ binarySearch_done:
 
 ################################ DATA SEGMENT ################################
 
-	.data
+ 	.data
 ARRAY_U_SIZE: 	.word 5000                            # ARRAY SIZE
 ARRAY_UB: 		.space 20000                          # ARRAY UB
 ARRAY_UQ: 		.space 20000                          # ARRAY UQ
