@@ -34,7 +34,9 @@ bubble_sort:
 	# Outer loop (i loop)
 	i_loop:
 		# Check if i >= array_length
-		beq $t0, $a1, end_bubble_sort
+		# bge $t0, $a1, end_bubble_sort
+		slt $t7, $t0, $a1
+		beq $t7, $zero, end_bubble_sort
 
 		sll $t7, $t0, 2			# i * 4
 		sub $t6, $t8, $t7 		# $t6 = $t6 - i = 4*(length - 1) - i*4 
@@ -44,7 +46,9 @@ bubble_sort:
 		# Inner loop (j loop)
 		j_loop:
 			# check if address of array[j] >= address of array[length-1] 
-			beq $t1, $t6, next_i
+			# bge $t1, $t6, next_i
+			slt $t7, $t1, $t6
+			beq $t7, $zero, next_i
 
 			lw $t3, 0($t1)           # Load array[j] into $t3
 			lw $t5, 4($t1)           # Load array[j+1] into $t5
